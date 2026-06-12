@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Token Monitor</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+      background: #0f0f1a;
+      color: #e0e0e0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .tab-btn {
+      padding: 10px 20px;
+      border: 2px solid #333;
+      border-radius: 12px;
+      background: #16162a;
+      color: #888;
+      font-size: 0.95em;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .tab-btn:hover { border-color: #667eea; color: #667eea; }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      border-color: transparent;
+      color: #fff;
+    }
+
+    .container {
+      background: #1a1a2e;
+      border-radius: 20px;
+      padding: 40px;
+      max-width: 520px;
+      width: 100%;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.8em;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #888;
+      font-size: 0.9em;
+      margin-bottom: 30px;
+    }
+
+    .mode-desc {
+      background: #16213e;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 24px;
+      font-size: 0.9em;
+      color: #aaa;
+      line-height: 1.6;
+    }
+
+    .mode-desc strong { color: #667eea; }
+
+    .input-group { margin-bottom: 20px; }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .input-field { margin-bottom: 16px; }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      color: #aaa;
+      font-size: 0.9em;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid #333;
+      border-radius: 12px;
+      background: #16162a;
+      color: #fff;
+      font-size: 1em;
+      transition: border-color 0.3s;
+      color-scheme: dark;
+    }
+
+    input[type="number"]:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    input[type="number"]::placeholder { color: #555; }
+
+    .input-error {
+      color: #f87171;
+      font-size: 0.8em;
+      margin-top: 4px;
+      min-height: 1em;
+    }
+
+    /* Result */
+    .result-panel { display: none; margin-top: 24px; }
+
+    .progress-wrap { margin-bottom: 24px; }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85em;
+      color: #888;
+      margin-bottom: 8px;
+    }
+
+    .progress-bar {
+      background: #0f0f1a;
+      border-radius: 8px;
+      height: 14px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 8px;
+      transition: width 0.4s ease, background 0.4s ease;
+      background: linear-gradient(90deg, #667eea, #764ba2);
+    }
+
+    .progress-fill.green  { background: linear-gradient(90deg, #4ade80, #22c55e); }
+    .progress-fill.yellow { background: linear-gradient(90deg, #fbbf24, #f59e0b); }
+    .progress-fill.orange { background: linear-gradient(90deg, #fb923c, #f97316); }
+    .progress-fill.red    { background: linear-gradient(90deg, #f87171, #ef4444); }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: #16213e;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 1.6em;
+      font-weight: bold;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-label {
+      font-size: 0.8em;
+      color: #888;
+      margin-top: 4px;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 0.9em;
+      font-weight: bold;
+      margin-top: 12px;
+    }
+
+    .status-badge.green  { background: rgba(74, 222, 128, 0.15); color: #4ade80; }
+    .status-badge.yellow { background: rgba(251, 191, 36, 0.15); color: #fbbf24; }
+    .status-badge.orange { background: rgba(251, 146, 60, 0.15); color: #fb923c; }
+    .status-badge.red    { background: rgba(248, 113, 113, 0.15); color: #f87171; }
+
+    .result-center {
+      text-align: center;
+      margin-top: 16px;
+    }
+
+    /* Panel toggle */
+    .mode-panel { display: none; }
+    .mode-panel.active { display: block; }
+  </style>
+</head>
+<body>
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-sub" onclick="switchTab('sub')">訂閱制</button>
+    <button class="tab-btn" id="tab-pag" onclick="switchTab('pag')">隨用隨付</button>
+  </div>
+
+  <div class="container">
+    <h1>🔐 Token Monitor</h1>
+    <p class="subtitle">用量監控，隨時掌握</p>
+
+    <!-- ===== 訂閱制 panel ===== -->
+    <div id="panel-sub" class="mode-panel active">
+      <div class="mode-desc">
+        <strong>訂閱制</strong>：輸入目前用量與月度上限，監控是否即將觸及上限。
+      </div>
+
+      <div class="input-row">
+        <div class="input-field">
+          <label for="sub-used">目前用量（tokens）</label>
+          <input type="number" id="sub-used" placeholder="e.g. 800000" min="0">
+        </div>
+        <div class="input-field">
+          <label for="sub-limit">月度上限（tokens）</label>
+          <input type="number" id="sub-limit" placeholder="e.g. 1000000" min="0">
+        </div>
+      </div>
+
+      <div id="result-sub" class="result-panel">
+        <div class="progress-wrap">
+          <div class="progress-label">
+            <span id="sub-pct-label">0%</span>
+            <span id="sub-remaining-label">剩餘 0</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="sub-progress"></div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value" id="sub-used-display">—</div>
+            <div class="stat-label">已使用（tokens）</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="sub-remaining-display">—</div>
+            <div class="stat-label">剩餘（tokens）</div>
+          </div>
+        </div>
+
+        <div class="result-center">
+          <span class="status-badge green" id="sub-status">正常</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 隨用隨付 panel ===== -->
+    <div id="panel-pag" class="mode-panel">
+      <div class="mode-desc">
+        <strong>隨用隨付</strong>：輸入目前用量與每百萬tokens單價，監控累計費用。
+      </div>
+
+      <div class="input-row">
+        <div class="input-field">
+          <label for="pag-used">目前用量（tokens）</label>
+          <input type="number" id="pag-used" placeholder="e.g. 500000" min="0">
+        </div>
+        <div class="input-field">
+          <label for="pag-price">每1M tokens單價（USD）</label>
+          <input type="number" id="pag-price" placeholder="e.g. 0.5" min="0" step="0.01">
+        </div>
+      </div>
+
+      <div class="input-field">
+        <label for="pag-spent">已累計金額（USD）</label>
+        <input type="number" id="pag-spent" placeholder="e.g. 0.25" min="0" step="0.01">
+      </div>
+
+      <div id="result-pag" class="result-panel">
+        <div class="progress-wrap">
+          <div class="progress-label">
+            <span id="pag-used-label">0 tokens</span>
+            <span id="pag-cost-label">費用 $0.00</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="pag-progress" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value" id="pag-used-display">—</div>
+            <div class="stat-label">已使用（tokens）</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="pag-cost-display">—</div>
+            <div class="stat-label">估算費用（USD）</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="pag-total-display">—</div>
+            <div class="stat-label">已付金額（USD）</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="pag-est-display">—</div>
+            <div class="stat-label">下次估算（USD）</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================
+    // Tab 切換
+    // ============================================================
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.mode-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById(`tab-${tab}`).classList.add('active');
+      document.getElementById(`panel-${tab}`).classList.add('active');
+      saveToStorage();
+    }
+
+    // ============================================================
+    // 格式化數字（每千位加逗號）
+    // ============================================================
+    function fmtNum(n) {
+      return Math.abs(Number(n) || 0).toLocaleString('en-US');
+    }
+
+    // ============================================================
+    // LocalStorage
+    // ============================================================
+    const KEYS = {
+      'sub-used': 'tm_sub_used',
+      'sub-limit': 'tm_sub_limit',
+      'pag-used': 'tm_pag_used',
+      'pag-price': 'tm_pag_price',
+      'pag-spent': 'tm_pag_spent',
+    };
+
+    function saveToStorage() {
+      for (const [id, key] of Object.entries(KEYS)) {
+        const el = document.getElementById(id);
+        if (el) localStorage.setItem(key, el.value);
+      }
+    }
+
+    function loadFromStorage() {
+      for (const [id, key] of Object.entries(KEYS)) {
+        const el = document.getElementById(id);
+        if (el) el.value = localStorage.getItem(key) || '';
+      }
+    }
+
+    // ============================================================
+    // 訂閱制計算
+    // ============================================================
+    function calcSub() {
+      const used  = parseFloat(document.getElementById('sub-used').value)  || 0;
+      const limit = parseFloat(document.getElementById('sub-limit').value) || 0;
+      const resultEl = document.getElementById('result-sub');
+
+      if (!document.getElementById('sub-used').value && !document.getElementById('sub-limit').value) {
+        resultEl.style.display = 'none';
+        return;
+      }
+      resultEl.style.display = 'block';
+
+      const pct = limit > 0 ? Math.min((used / limit) * 100, 100) : 0;
+      const remaining = limit - used;
+      const status = limit > 0
+        ? pct >= 100 ? 'red'
+          : pct >= 90  ? 'orange'
+          : pct >= 75  ? 'yellow'
+          : 'green'
+        : 'green';
+
+      const statusText = limit > 0
+        ? pct >= 100 ? '已超標'
+          : pct >= 90  ? '快要吃完了'
+          : pct >= 75  ? '注意'
+          : '正常'
+        : '正常';
+
+      const fillClass = ['green','yellow','orange','red'][status === 'green' ? 0 : status === 'yellow' ? 1 : status === 'orange' ? 2 : 3];
+
+      document.getElementById('sub-pct-label').textContent = fmtNum(pct.toFixed(1)) + '%';
+      document.getElementById('sub-remaining-label').textContent = '剩餘 ' + fmtNum(Math.max(remaining, 0));
+      document.getElementById('sub-used-display').textContent = fmtNum(used);
+      document.getElementById('sub-remaining-display').textContent = fmtNum(Math.max(remaining, 0));
+
+      const progressEl = document.getElementById('sub-progress');
+      progressEl.style.width = pct + '%';
+      progressEl.className = 'progress-fill ' + fillClass;
+
+      const badgeEl = document.getElementById('sub-status');
+      badgeEl.className = 'status-badge ' + fillClass;
+      badgeEl.textContent = statusText;
+    }
+
+    // ============================================================
+    // 隨用隨付計算
+    // ============================================================
+    function calcPag() {
+      const used  = parseFloat(document.getElementById('pag-used').value)  || 0;
+      const price = parseFloat(document.getElementById('pag-price').value) || 0;
+      const spent = parseFloat(document.getElementById('pag-spent').value) || 0;
+      const resultEl = document.getElementById('result-pag');
+
+      if (!document.getElementById('pag-used').value && !document.getElementById('pag-price').value) {
+        resultEl.style.display = 'none';
+        return;
+      }
+      resultEl.style.display = 'block';
+
+      const estimatedCost = (used / 1_000_000) * price;
+      const nextEstimate  = ((used + 1_000_000) / 1_000_000) * price - spent;
+      const totalCost     = spent + estimatedCost;
+
+      // Progress bar: normalize against some reference (e.g. 10M tokens as 100%)
+      const ref = 10_000_000;
+      const pct = Math.min((used / ref) * 100, 100);
+
+      document.getElementById('pag-used-label').textContent = fmtNum(used) + ' tokens';
+      document.getElementById('pag-cost-label').textContent = '費用 $' + estimatedCost.toFixed(4);
+      document.getElementById('pag-used-display').textContent = fmtNum(used);
+      document.getElementById('pag-cost-display').textContent = '$' + estimatedCost.toFixed(4);
+      document.getElementById('pag-total-display').textContent = '$' + totalCost.toFixed(4);
+      document.getElementById('pag-est-display').textContent = '$' + nextEstimate.toFixed(4);
+
+      const progressEl = document.getElementById('pag-progress');
+      progressEl.style.width = pct + '%';
+      progressEl.className = 'progress-fill';
+    }
+
+    // ============================================================
+    // Event listeners
+    // ============================================================
+    ['sub-used','sub-limit'].forEach(id => {
+      document.getElementById(id).addEventListener('input', calcSub);
+      document.getElementById(id).addEventListener('change', saveToStorage);
+    });
+
+    ['pag-used','pag-price','pag-spent'].forEach(id => {
+      document.getElementById(id).addEventListener('input', calcPag);
+      document.getElementById(id).addEventListener('change', saveToStorage);
+    });
+
+    // ============================================================
+    // Init
+    // ============================================================
+    loadFromStorage();
+    calcSub();
+    calcPag();
+  </script>
+</body>
+</html>
